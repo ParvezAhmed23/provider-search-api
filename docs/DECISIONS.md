@@ -1,0 +1,31 @@
+# Decision Log
+
+## 001: Web framework, Express 5
+
+- **Context:** Need an HTTP framework for a small, I/O-bound REST API backed by Postgres.
+- **Options considered:** Express 5, Fastify 5, NestJS.
+- **Choice and why:** Express 5. Latency is dominated by DB queries, so Fastify's raw throughput advantage wouldn't show up. Express is the most widely deployed, so the patterns transfer to most teams. v5 handles rejected promises in async handlers natively. NestJS adds DI and decorators, which is too much structure for this size.
+- **Trade-off accepted:** No built-in schema validation or serialization (we add zod). Lower raw throughput. Would revisit if profiling showed the framework or serialization as the hot path.
+
+## 002: TypeScript version, pin 6.0.x
+- **Context:** npm installed TypeScript 7 (the Go-native compiler) by default. Installing typescript-eslint failed with ERESOLVE: its peer range is TypeScript >=4.8.4 <6.1.0.
+- **Options considered:** (a) Stay on TS 7 and drop type-aware linting. (b) Force install with --legacy-peer-deps. (c) Pin TS ~6.0.
+- **Choice and why:** (c). Keeps a supported lint toolchain. (b) only hides the conflict and risks lint crashes later. (a) gives up lint rules for a compile speed we don't need in a small repo.
+- **Trade-off accepted:** We miss TS 7's much faster compiles. Revisit once typescript-eslint supports TS 7.
+
+## 003: Module system and TypeScript execution
+- **Context:** A Node 24 + TypeScript project needs a module format and a way to run TS in dev, CI and production.
+- **Options considered:**
+  - Modules: ESM ("type": "module") vs CommonJS.
+  - Execution: tsc build + node; tsx (esbuild-based, strips types); Node's built-in type stripping.
+- **Choice and why:**
+  - ESM with module/moduleResolution NodeNext. It's the JavaScript standard, new libraries ship ESM-first, and NodeNext makes TypeScript follow Node's real resolution rules.
+  - tsx watch for dev (instant reloads). tsc --noEmit as a separate type-check step (in CI). tsc build to dist/ for production, so prod runs plain JS with no TS tooling.
+  - Not Node's built-in stripping: it doesn't support some TS syntax (e.g. enums) and, like tsx, doesn't type-check.
+- **Trade-off accepted:** Relative imports need a .js extension inside .ts files (TS doesn't rewrite paths). Neither tsx nor the runtime checks types, so type errors are only caught by the editor and the CI typecheck step, and that step must not be skipped.
+
+## 004: Linting and formatting
+- **Context:** Need consistent style and early detection of likely bugs, enforced the same way locally and in CI.
+- **Options considered:** ESLint + Prettier; Biome (single Rust tool); ESLint alone with style rules.
+- **Choice and why:** ESLint (flat config, typescript-eslint) for correctness, Prettier for formatting, eslint-config-prettier to switch off overlapping rules. It's the industry default with the widest rule and plugin ecosystem, so the setup transfers to most teams. Splitting "is this a bug?" from "how does it look?" keeps lint output meaningful.
+- **Trade-off accepted:** Two tools and more config than Biome, and slower runs, which don't matter at this repo size. Lint tooling also constrains the TypeScript version (see 002).
