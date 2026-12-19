@@ -1,0 +1,1 @@
+CREATE INDEX "provider_services_service_id_idx" ON "provider_services" USING btree ("service_id");

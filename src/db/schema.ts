@@ -1,4 +1,4 @@
-import { pgTable, integer, text, doublePrecision, boolean, timestamp, primaryKey } from 'drizzle-orm/pg-core';
+import { pgTable, integer, text, index, doublePrecision, boolean, timestamp, primaryKey } from 'drizzle-orm/pg-core';
 
 export const providers = pgTable('providers', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
@@ -33,5 +33,8 @@ export const providerServices = pgTable(
     providerId: integer('provider_id').notNull().references(() => providers.id, { onDelete: 'cascade' }),
     serviceId: integer('service_id').notNull().references(() => services.id, { onDelete: 'restrict' }),
   },
-  (t) => [primaryKey({ columns: [t.providerId, t.serviceId] })],
+  (t) => [
+  primaryKey({ columns: [t.providerId, t.serviceId] }),
+  index('provider_services_service_id_idx').on(t.serviceId),
+],
 );
