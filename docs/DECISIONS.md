@@ -29,3 +29,9 @@
 - **Options considered:** ESLint + Prettier; Biome (single Rust tool); ESLint alone with style rules.
 - **Choice and why:** ESLint (flat config, typescript-eslint) for correctness, Prettier for formatting, eslint-config-prettier to switch off overlapping rules. It's the industry default with the widest rule and plugin ecosystem, so the setup transfers to most teams. Splitting "is this a bug?" from "how does it look?" keeps lint output meaningful.
 - **Trade-off accepted:** Two tools and more config than Biome, and slower runs, which don't matter at this repo size. Lint tooling also constrains the TypeScript version (see 002).
+
+## 005: Database access, Drizzle ORM
+- **Context:** Search needs complex SQL (Haversine distance, GROUP BY/HAVING for "match all services").
+- **Options considered:** Prisma, Drizzle, raw SQL with pg.
+- **Choice and why:** Drizzle. Its query builder reads like SQL, schema is in TypeScript, and it generates readable SQL migrations. Complex queries stay type-safe without raw-SQL escape hatches.
+- **Trade-off accepted:** Smaller community than Prisma and less common in job listings. Raw pg would give more control but means hand-writing types and migrations.
