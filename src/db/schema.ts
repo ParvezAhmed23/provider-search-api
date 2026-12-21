@@ -44,3 +44,5 @@ export const providerServices = pgTable(
   index('provider_services_service_id_idx').on(t.serviceId),
 ],
 );
+
+
