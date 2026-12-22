@@ -19,9 +19,10 @@ export async function searchProviders(params: SearchParams) {
   if (params.city) {
     // sql`...` is a tagged template: ${params.city} is sent as a parameter,
     // NOT pasted into the string. This is what prevents SQL injection.
-    // lower() on both sides makes "PUNE", "pune" and "Pune" all match.
+    // lower() on both sides makes "PUNE", "pune" and "Pune" all match. 
     conditions.push(sql`lower(${providers.city}) = lower(${params.city})`);
-  }
+  } // here params.city is the city name entered by the user 
+  
   if (params.state) {
     conditions.push(sql`lower(${providers.state}) = lower(${params.state})`);
   }

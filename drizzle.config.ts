@@ -11,4 +11,7 @@ export default defineConfig({
   schema: './src/db/schema.ts',
   out: './drizzle',
   dbCredentials: { url },
+  // PostGIS creates its own system tables. Without this, drizzle-kit
+  // would think they're ours and try to drop them in a future migration.
+  extensionsFilters: ['postgis'],
 });

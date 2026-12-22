@@ -35,3 +35,9 @@
 - **Options considered:** Prisma, Drizzle, raw SQL with pg.
 - **Choice and why:** Drizzle. Its query builder reads like SQL, schema is in TypeScript, and it generates readable SQL migrations. Complex queries stay type-safe without raw-SQL escape hatches.
 - **Trade-off accepted:** Smaller community than Prisma and less common in job listings. Raw pg would give more control but means hand-writing types and migrations.
+
+## 006: Pagination, offset-based
+- **Context:** Search results need paging. One city has tens of providers, not millions.
+- **Options considered:** Offset (LIMIT/OFFSET), cursor (keyset, "after id X").
+- **Choice and why:** Offset. Simple, supports page numbers, fast enough at this data size. Stable sort (company_name, id) prevents duplicates or gaps between pages.
+- **Trade-off accepted:** Slow for very deep pages and rows can shift if data changes mid-browse. Would switch to cursor for infinite scroll or large tables.

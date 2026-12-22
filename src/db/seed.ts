@@ -1,7 +1,7 @@
 import { fakerEN_IN as faker } from '@faker-js/faker';
 import { sql } from 'drizzle-orm';
 import { db, pool } from './client.js';
-import { providers, services, providerServices } from './schema.js';
+import { providers, services, providerServices, cities } from './schema.js';
 
 faker.seed(42); // same seed = same fake data every run
 
@@ -37,10 +37,32 @@ const CITIES = [
   { city: 'Lucknow', state: 'Uttar Pradesh', lat: 26.8467, lng: 80.9462 },
 ];
 
+// Real cities near our provider cities, but with zero providers on purpose.
+// Searching these should trigger the radius fallback.
+const EXTRA_CITIES = [
+  { city: 'Noida', state: 'Uttar Pradesh', lat: 28.5355, lng: 77.391 },
+  { city: 'Ghaziabad', state: 'Uttar Pradesh', lat: 28.6692, lng: 77.4538 },
+  { city: 'Faridabad', state: 'Haryana', lat: 28.4089, lng: 77.3178 },
+  { city: 'Thane', state: 'Maharashtra', lat: 19.2183, lng: 72.9781 },
+  { city: 'Navi Mumbai', state: 'Maharashtra', lat: 19.033, lng: 73.0297 },
+  { city: 'Lonavala', state: 'Maharashtra', lat: 18.7546, lng: 73.4062 },
+  { city: 'Mandya', state: 'Karnataka', lat: 12.5218, lng: 76.8951 },
+];
+
 async function main() {
   await db.transaction(async (tx) => {
     // Wipe everything and reset ids to 1, so every run starts the same
-    await tx.execute(sql`TRUNCATE provider_services, providers, services RESTART IDENTITY CASCADE`);
+    await tx.execute(sql`TRUNCATE provider_services, providers, services, cities RESTART IDENTITY CASCADE`);
+
+    // cities = provider cities + the extra ones with no providers
+    await tx.insert(cities).values(
+      [...CITIES, ...EXTRA_CITIES].map((c) => ({
+        name: c.city,
+        state: c.state,
+        latitude: c.lat,
+        longitude: c.lng,
+      })),
+    );
 
     const serviceRows = await tx.insert(services).values(SERVICES).returning({ id: services.id });
 

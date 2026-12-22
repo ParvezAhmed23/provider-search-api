@@ -1,5 +1,14 @@
-import { pgTable, integer, text, index, doublePrecision, boolean, timestamp, primaryKey } from 'drizzle-orm/pg-core';
+import { pgTable, integer, text, index, doublePrecision, boolean, timestamp, primaryKey, customType, uniqueIndex } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+
+// Drizzle has no built-in "geography" type, so we define it.
+// geography(Point, 4326) = a point on the Earth's surface, using normal GPS
+// coordinates. Distances on geography come out in METRES, which keeps our maths simple.
+const geography = customType<{ data: string }>({
+  dataType() {
+    return 'geography(Point, 4326)';
+  },
+});
 
 export const providers = pgTable('providers', 
   {
@@ -17,12 +26,34 @@ export const providers = pgTable('providers',
   whatsappNumber: text('whatsapp_number'),
   latitude: doublePrecision('latitude').notNull(),
   longitude: doublePrecision('longitude').notNull(),
+  location: geography('location').generatedAlwaysAs(
+    sql`ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography`,
+  ),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 },
 (t) => [ index('providers_city_lower_idx').on(sql`lower(${t.city})`),
        index('providers_state_lower_idx').on(sql`lower(${t.state})`),
+       index('providers_location_gist_idx').using('gist', t.location),
+  ],
+);
+
+// Reference list of known cities, used to find the centre point
+// for the radius fallback when a city has no providers.
+export const cities = pgTable(
+  'cities',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    name: text('name').notNull(),
+    state: text('state').notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+  },
+  (t) => [
+    // Same city name can exist in two states, so the pair must be unique.
+    // Lowercase so "noida" and "Noida" count as the same city.
+    uniqueIndex('cities_name_state_lower_idx').on(sql`lower(${t.name})`, sql`lower(${t.state})`),
   ],
 );
 
@@ -44,5 +75,3 @@ export const providerServices = pgTable(
   index('provider_services_service_id_idx').on(t.serviceId),
 ],
 );
-
-
