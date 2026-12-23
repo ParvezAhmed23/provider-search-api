@@ -1,13 +1,34 @@
 // provider.repository.ts
 // The repository is the ONLY layer that talks to the database.
 // It runs SQL and returns raw data. No business rules, no HTTP stuff.
-import { and, asc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
+import { inArray, and, asc, eq, getTableColumns, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { cities, providers } from '../db/schema.js';
+import { cities, providers, providerServices, services } from '../db/schema.js';
 
 // The repository works with limit/offset, not "page numbers".
 // Converting page -> offset is the service's job.
-type SearchParams = { city?: string; state?: string; limit: number; offset: number };
+type SearchParams = {
+  city?: string;
+  state?: string;
+  services?: string[]; // service slugs the provider must ALL offer
+  limit: number;
+  offset: number;
+};
+
+// Your SQL as a reusable condition: "provider offers ALL of these services".
+// Used as providers.id IN (subquery), so exact and nearby search share it.
+function hasAllServices(slugs: string[]): SQL {
+  return inArray(
+    providers.id,
+    db
+      .select({ id: providerServices.providerId })
+      .from(providerServices)
+      .innerJoin(services, eq(services.id, providerServices.serviceId))
+      .where(inArray(services.slug, slugs))
+      .groupBy(providerServices.providerId)
+      .having(sql`count(*) = ${slugs.length}`),
+  );
+}
 
 // The columns we send to clients. We leave out `location`: it's an internal
 // PostGIS value that comes back as an unreadable hex string, and
@@ -32,6 +53,8 @@ export async function searchProviders(params: SearchParams) {
   if (params.state) {
     conditions.push(sql`lower(${providers.state}) = lower(${params.state})`);
   }
+
+  if (params.services?.length) conditions.push(hasAllServices(params.services));
 
   // Combine all conditions with AND. Reused by both queries below,
   // so the page and the total always count the same rows.
@@ -77,7 +100,14 @@ export async function findCity(name: string, state?: string) {
   return city ?? null;
 }
 
-type NearbyParams = { latitude: number; longitude: number; radiusKm: number; limit: number; offset: number };
+type NearbyParams = {
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+  services?: string[]; // same filter, applied to nearby results
+  limit: number;
+  offset: number;
+};
 
 // Your Noida query, in Drizzle: active providers within radiusKm, nearest first.
 export async function searchNearby(params: NearbyParams) {
@@ -90,10 +120,11 @@ export async function searchNearby(params: NearbyParams) {
   const distanceMetres = sql`ST_Distance(${providers.location}, ${centre})`;
 
   const where = and(
-    eq(providers.isActive, true),
-    // ST_DWithin, not ST_Distance < x, so the GiST index can be used.
-    sql`ST_DWithin(${providers.location}, ${centre}, ${params.radiusKm * 1000})`,
-  );
+  eq(providers.isActive, true),
+  sql`ST_DWithin(${providers.location}, ${centre}, ${params.radiusKm * 1000})`,
+  // and() skips undefined, so no filter is added when no services were asked for
+  params.services?.length ? hasAllServices(params.services) : undefined,
+);
 
   const rows = await db
     .select({
