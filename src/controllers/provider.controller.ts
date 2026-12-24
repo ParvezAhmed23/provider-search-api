@@ -4,6 +4,8 @@ import type { Request, Response } from 'express';
 import { searchQuerySchema } from '../schemas/search.schema.js';
 import * as providerService from '../services/provider.service.js';
 import { AppError } from '../errors/app-error.js';
+import { createProviderSchema, idParamSchema, updateProviderSchema } from '../schemas/provider.schema.js';
+import { validate } from '../utils/validate.js';
 
 export async function searchHandler(req: Request, res: Response) {
   // safeParse returns success/failure instead of throwing,
@@ -19,4 +21,29 @@ export async function searchHandler(req: Request, res: Response) {
   // (page and limit are real numbers, with defaults filled in).
   const result = await providerService.search(parsed.data);
   res.status(200).json(result);
+}
+
+
+export async function getByIdHandler(req: Request, res: Response) {
+  const { id } = validate(idParamSchema, req.params);
+  res.json({ data: await providerService.getById(id) });
+}
+
+export async function createHandler(req: Request, res: Response) {
+  const input = validate(createProviderSchema, req.body);
+  const provider = await providerService.create(input);
+  // 201 Created + Location header pointing at the new resource
+  res.status(201).location(`/providers/${provider.id}`).json({ data: provider });
+}
+
+export async function updateHandler(req: Request, res: Response) {
+  const { id } = validate(idParamSchema, req.params);
+  const input = validate(updateProviderSchema, req.body);
+  res.json({ data: await providerService.update(id, input) });
+}
+
+export async function deleteHandler(req: Request, res: Response) {
+  const { id } = validate(idParamSchema, req.params);
+  await providerService.remove(id);
+  res.status(204).end(); // 204 = success, nothing to send back
 }

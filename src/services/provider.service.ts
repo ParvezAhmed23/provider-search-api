@@ -1,7 +1,9 @@
 // The service holds business logic: turning "page 2" into an offset,
 // and shaping the response. It doesn't know about HTTP or SQL.
-import { findCity, searchNearby, searchProviders } from '../repositories/provider.repository.js';
+import { createProvider, deactivateProvider, findCity, findProviderById, findServiceIdsBySlugs, searchNearby, searchProviders, updateProvider } from '../repositories/provider.repository.js';
 import type { SearchQuery } from '../schemas/search.schema.js';
+import { AppError } from '../errors/app-error.js';
+import type { CreateProviderInput, UpdateProviderInput } from '../schemas/provider.schema.js';
 
 // Tells the frontend which kind of result this is.
 // A "union" type: matchType decides which other fields exist.
@@ -57,6 +59,39 @@ export async function search(query: SearchQuery) {
 }
 
 
+// Slugs -> ids. Any unknown slug is the client's mistake, so 400 with the bad slugs listed.
+async function getServiceIds(slugs: string[]) {
+  const unique = [...new Set(slugs)];
+  const rows = await findServiceIdsBySlugs(unique);
+  if (rows.length !== unique.length) {
+    const found = new Set(rows.map((r) => r.slug));
+    throw new AppError(400, 'UNKNOWN_SERVICE', 'Unknown service slug(s)', unique.filter((s) => !found.has(s)));
+  }
+  return rows.map((r) => r.id);
+}
 
 
+export async function getById(id: number) {
+  const row = await findProviderById(id);
+  if (!row) throw new AppError(404, 'PROVIDER_NOT_FOUND', `Provider ${id} not found`);
+  return row;
+}
 
+export async function create(input: CreateProviderInput) {
+  const { services: slugs, ...data } = input; // services go to the join table, not providers
+  const serviceIds = await getServiceIds(slugs);
+  return createProvider(data, serviceIds);
+}
+
+export async function update(id: number, input: UpdateProviderInput) {
+  const { services: slugs, ...data } = input;
+  const serviceIds = slugs ? await getServiceIds(slugs) : undefined; // only touch services if sent
+  const row = await updateProvider(id, data, serviceIds);
+  if (!row) throw new AppError(404, 'PROVIDER_NOT_FOUND', `Provider ${id} not found`);
+  return row;
+}
+
+export async function remove(id: number) {
+  const row = await deactivateProvider(id);
+  if (!row) throw new AppError(404, 'PROVIDER_NOT_FOUND', `Provider ${id} not found`);
+}

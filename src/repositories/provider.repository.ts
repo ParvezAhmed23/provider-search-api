@@ -147,3 +147,52 @@ export async function searchNearby(params: NearbyParams) {
 
   return { rows, total: result?.count ?? 0 };
 }
+
+type NewProvider = typeof providers.$inferInsert; // the insert shape, generated from the schema
+
+export async function findProviderById(id: number) {
+  const [row] = await db.select(publicColumns).from(providers).where(eq(providers.id, id));
+  return row ?? null;
+}
+
+export async function findServiceIdsBySlugs(slugs: string[]) {
+  return db.select({ id: services.id, slug: services.slug }).from(services).where(inArray(services.slug, slugs));
+}
+
+// Transaction: the provider and its service links are saved together or not at all.
+export async function createProvider(data: Omit<NewProvider, 'id'>, serviceIds: number[]) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.insert(providers).values(data).returning(publicColumns);
+    if (!row) throw new Error('Insert failed');
+    await tx.insert(providerServices).values(serviceIds.map((serviceId) => ({ providerId: row.id, serviceId })));
+    return row;
+  });
+}
+
+export async function updateProvider(id: number, data: Partial<NewProvider>, serviceIds?: number[]) {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(providers)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(providers.id, id))
+      .returning(publicColumns);
+    if (!row) return null; // no provider with this id
+
+    // Replace the whole list: simpler and safer than working out adds/removes.
+    if (serviceIds) {
+      await tx.delete(providerServices).where(eq(providerServices.providerId, id));
+      await tx.insert(providerServices).values(serviceIds.map((serviceId) => ({ providerId: id, serviceId })));
+    }
+    return row;
+  });
+}
+
+// Soft delete: hide, don't remove.
+export async function deactivateProvider(id: number) {
+  const [row] = await db
+    .update(providers)
+    .set({ isActive: false, updatedAt: new Date() })
+    .where(eq(providers.id, id))
+    .returning({ id: providers.id });
+  return row ?? null;
+}
