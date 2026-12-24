@@ -47,3 +47,9 @@
 - **Options considered:** Haversine in plain SQL + bounding box; PostGIS; distance in Node.
 - **Choice and why:** PostGIS (geography type, GiST index, ST_DWithin). Purpose-built, index does bounding-box filtering then exact distance, scales well. Node rejected: loads every row and blocks the event loop.
 - **Trade-off accepted:** Needs the PostGIS image locally and the extension in CI and RDS. Distance maths is hidden, so I made sure I understand what the index does underneath.
+
+## 008: Admin authentication, API key + soft delete
+- **Context:** Search is public; create/update/delete must be restricted. One kind of admin, no user accounts.
+- **Options considered:** API key in a header; JWT with a login endpoint; a managed identity provider.
+- **Choice and why:** API key (x-api-key header, timing-safe compare, stored in env). Simplest thing that secures three endpoints. DELETE is a soft delete (is_active = false) so history is kept and mistakes can be undone.
+- **Trade-off accepted:** One shared key: no per-admin identity or audit trail, and a leak means rotating it for everyone. Would move to JWT/identity provider with multiple admins or roles.
