@@ -3,22 +3,16 @@
 import type { Request, Response } from 'express';
 import { searchQuerySchema } from '../schemas/search.schema.js';
 import * as providerService from '../services/provider.service.js';
+import { AppError } from '../errors/app-error.js';
 
 export async function searchHandler(req: Request, res: Response) {
   // safeParse returns success/failure instead of throwing,
   // so we can send a clean 400 instead of crashing.
   const parsed = searchQuerySchema.safeParse(req.query);
 
-  if (!parsed.success) {
-    // 400 = the client sent bad input. Same error shape for every error in the API.
-    res.status(400).json({
-      error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Invalid query parameters',
-        details: parsed.error.issues, // tells the client exactly which field is wrong
-      },
-    });
-    return; // stop here, otherwise we'd try to send a second response
+    if (!parsed.success) {
+    // The error handler turns this into our standard 400 response
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid query parameters', parsed.error.issues);
   }
 
   // From here on, parsed.data is fully typed and already converted

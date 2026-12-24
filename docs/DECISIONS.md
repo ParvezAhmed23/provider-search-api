@@ -41,3 +41,9 @@
 - **Options considered:** Offset (LIMIT/OFFSET), cursor (keyset, "after id X").
 - **Choice and why:** Offset. Simple, supports page numbers, fast enough at this data size. Stable sort (company_name, id) prevents duplicates or gaps between pages.
 - **Trade-off accepted:** Slow for very deep pages and rows can shift if data changes mid-browse. Would switch to cursor for infinite scroll or large tables.
+
+## 007: Geo search, PostGIS
+- **Context:** Fallback search needs "providers within X km", nearest first.
+- **Options considered:** Haversine in plain SQL + bounding box; PostGIS; distance in Node.
+- **Choice and why:** PostGIS (geography type, GiST index, ST_DWithin). Purpose-built, index does bounding-box filtering then exact distance, scales well. Node rejected: loads every row and blocks the event loop.
+- **Trade-off accepted:** Needs the PostGIS image locally and the extension in CI and RDS. Distance maths is hidden, so I made sure I understand what the index does underneath.
