@@ -151,7 +151,11 @@ export async function searchNearby(params: NearbyParams) {
 type NewProvider = typeof providers.$inferInsert; // the insert shape, generated from the schema
 
 export async function findProviderById(id: number) {
-  const [row] = await db.select(publicColumns).from(providers).where(eq(providers.id, id));
+  const [row] = await db
+    .select(publicColumns)
+    .from(providers)
+    // Soft-deleted providers must look deleted to the public
+    .where(and(eq(providers.id, id), eq(providers.isActive, true)));
   return row ?? null;
 }
 
