@@ -2,10 +2,13 @@
 // call the service, send the response. No SQL and no business rules here.
 import type { Request, Response } from 'express';
 import { searchQuerySchema } from '../schemas/search.schema.js';
-import * as providerService from '../services/provider.service.js';
+import * as providerRepository from '../repositories/provider.repository.js';
+import { createProviderService } from '../services/provider.service.js';
 import { AppError } from '../errors/app-error.js';
 import { createProviderSchema, idParamSchema, updateProviderSchema } from '../schemas/provider.schema.js';
 import { validate } from '../utils/validate.js';
+
+const providerService = createProviderService(providerRepository);
 
 export async function searchHandler(req: Request, res: Response) {
   // safeParse returns success/failure instead of throwing,
