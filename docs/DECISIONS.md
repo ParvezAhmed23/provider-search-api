@@ -53,3 +53,9 @@
 - **Options considered:** API key in a header; JWT with a login endpoint; a managed identity provider.
 - **Choice and why:** API key (x-api-key header, timing-safe compare, stored in env). Simplest thing that secures three endpoints. DELETE is a soft delete (is_active = false) so history is kept and mistakes can be undone.
 - **Trade-off accepted:** One shared key: no per-admin identity or audit trail, and a leak means rotating it for everyone. Would move to JWT/identity provider with multiple admins or roles.
+
+## 009: Testing approach, Vitest + separate test database
+- **Context:** Need fast unit tests for logic and real integration tests for HTTP + SQL, runnable locally and in CI.
+- **Options considered:** Vitest vs Jest. Test DB isolation: separate DB seeded once; truncate before each test; transaction rollback; fresh container per run (Testcontainers).
+- **Choice and why:** Vitest (native TS + ESM, Jest-compatible API). Service takes its repository as a parameter (factory), so fallback logic is unit-tested with fakes. Integration tests use Supertest against a separate providers_test DB, migrated and seeded once per run with the deterministic seed.
+- **Trade-off accepted:** Test files share one database, so they run one at a time and write-tests must only check their own data. Coverage (71% lines) shows what ran, not what was checked properly.

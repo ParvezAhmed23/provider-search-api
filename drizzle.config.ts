@@ -1,7 +1,8 @@
 import { defineConfig } from 'drizzle-kit';
 import process from 'process';
 
-process.loadEnvFile(); // Node's built-in .env reader
+// Only read .env if DATABASE_URL isn't already set (tests set it to the test DB)
+if (!process.env.DATABASE_URL) process.loadEnvFile();
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is not set');
