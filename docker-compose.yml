@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgis/postgis:18-3.7
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: providers
+    ports:
+      - '5432:5432' # still reachable from your laptop (psql, npm test)
+    volumes:
+      - db-data:/var/lib/postgresql # data survives restarts
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/10-test-db.sql:ro
+    healthcheck:
+      # "healthy" only once Postgres actually accepts connections
+      test: ['CMD-SHELL', 'pg_isready -U app -d providers']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: .
+    command: ['node', 'dist/db/migrate.js']
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/providers # "db" = the service name
+    depends_on:
+      db:
+        condition: service_healthy
+
+  seed:
+    build:
+      context: .
+      target: build # stage 1: has tsx and faker (dev tools)
+    command: ['npx', 'tsx', 'src/db/seed.ts']
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/providers
+    depends_on:
+      migrate:
+        condition: service_completed_successfully # wait until migrate exits OK
+
+  api:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_URL: postgres://app:app@db:5432/providers
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-dev-key} # from your .env, or dev-key if not set
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+volumes:
+  db-data:
