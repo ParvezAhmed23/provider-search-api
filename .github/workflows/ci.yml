@@ -1,0 +1,62 @@
+name: CI
+
+# Run on pushes to main and on every pull request
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push cancels the older run on the same branch
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: CI only needs to read the code
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, types, tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    services:
+      # Same image as local, so tests hit real Postgres + PostGIS
+      db:
+        image: postgis/postgis:18-3.7
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: providers_test # must match DATABASE_URL in .env.test
+        ports:
+          - 5432:5432
+        # Steps wait until Postgres accepts connections
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm # reuse downloaded packages between runs
+
+      - run: npm ci # exact versions from package-lock.json
+
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test # global-setup migrates + seeds the test DB
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    needs: check # skip the image build if checks failed
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t provider-search-api:ci .
