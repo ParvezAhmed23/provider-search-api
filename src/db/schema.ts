@@ -1,4 +1,15 @@
-import { pgTable, integer, text, index, doublePrecision, boolean, timestamp, primaryKey, customType, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  integer,
+  text,
+  index,
+  doublePrecision,
+  boolean,
+  timestamp,
+  primaryKey,
+  customType,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 // Drizzle has no built-in "geography" type, so we define it.
@@ -10,32 +21,34 @@ const geography = customType<{ data: string }>({
   },
 });
 
-export const providers = pgTable('providers', 
+export const providers = pgTable(
+  'providers',
   {
-  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-  companyName: text('company_name').notNull(),
-  proprietorName: text('proprietor_name'),
-  address: text('address').notNull(),
-  city: text('city').notNull(),
-  state: text('state').notNull(),
-  gstNumber: text('gst_number').unique(),
-  logoUrl: text('logo_url'),
-  websiteUrl: text('website_url'),
-  email: text('email').notNull(),
-  contactNumber: text('contact_number').notNull(),
-  whatsappNumber: text('whatsapp_number'),
-  latitude: doublePrecision('latitude').notNull(),
-  longitude: doublePrecision('longitude').notNull(),
-  location: geography('location').generatedAlwaysAs(
-    sql`ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography`,
-  ),
-  isActive: boolean('is_active').notNull().default(true),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-},
-(t) => [ index('providers_city_lower_idx').on(sql`lower(${t.city})`),
-       index('providers_state_lower_idx').on(sql`lower(${t.state})`),
-       index('providers_location_gist_idx').using('gist', t.location),
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    companyName: text('company_name').notNull(),
+    proprietorName: text('proprietor_name'),
+    address: text('address').notNull(),
+    city: text('city').notNull(),
+    state: text('state').notNull(),
+    gstNumber: text('gst_number').unique(),
+    logoUrl: text('logo_url'),
+    websiteUrl: text('website_url'),
+    email: text('email').notNull(),
+    contactNumber: text('contact_number').notNull(),
+    whatsappNumber: text('whatsapp_number'),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    location: geography('location').generatedAlwaysAs(
+      sql`ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography`,
+    ),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('providers_city_lower_idx').on(sql`lower(${t.city})`),
+    index('providers_state_lower_idx').on(sql`lower(${t.state})`),
+    index('providers_location_gist_idx').using('gist', t.location),
   ],
 );
 
@@ -67,11 +80,15 @@ export const services = pgTable('services', {
 export const providerServices = pgTable(
   'provider_services',
   {
-    providerId: integer('provider_id').notNull().references(() => providers.id, { onDelete: 'cascade' }),
-    serviceId: integer('service_id').notNull().references(() => services.id, { onDelete: 'restrict' }),
+    providerId: integer('provider_id')
+      .notNull()
+      .references(() => providers.id, { onDelete: 'cascade' }),
+    serviceId: integer('service_id')
+      .notNull()
+      .references(() => services.id, { onDelete: 'restrict' }),
   },
   (t) => [
-  primaryKey({ columns: [t.providerId, t.serviceId] }),
-  index('provider_services_service_id_idx').on(t.serviceId),
-],
+    primaryKey({ columns: [t.providerId, t.serviceId] }),
+    index('provider_services_service_id_idx').on(t.serviceId),
+  ],
 );

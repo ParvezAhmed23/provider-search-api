@@ -11,7 +11,14 @@ export const searchQuerySchema = z
       .string()
       .optional()
       // "pet-shifting, storage-facility" -> ['pet-shifting', 'storage-facility']
-      .transform((s) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : []))
+      .transform((s) =>
+        s
+          ? s
+              .split(',')
+              .map((x) => x.trim())
+              .filter(Boolean)
+          : [],
+      )
       .pipe(z.array(z.string()).max(14)), // can't ask for more services than exist
   })
   .refine((q) => q.city || q.state, {

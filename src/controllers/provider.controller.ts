@@ -5,7 +5,11 @@ import { searchQuerySchema } from '../schemas/search.schema.js';
 import * as providerRepository from '../repositories/provider.repository.js';
 import { createProviderService } from '../services/provider.service.js';
 import { AppError } from '../errors/app-error.js';
-import { createProviderSchema, idParamSchema, updateProviderSchema } from '../schemas/provider.schema.js';
+import {
+  createProviderSchema,
+  idParamSchema,
+  updateProviderSchema,
+} from '../schemas/provider.schema.js';
 import { validate } from '../utils/validate.js';
 
 const providerService = createProviderService(providerRepository);
@@ -15,7 +19,7 @@ export async function searchHandler(req: Request, res: Response) {
   // so we can send a clean 400 instead of crashing.
   const parsed = searchQuerySchema.safeParse(req.query);
 
-    if (!parsed.success) {
+  if (!parsed.success) {
     // The error handler turns this into our standard 400 response
     throw new AppError(400, 'VALIDATION_ERROR', 'Invalid query parameters', parsed.error.issues);
   }
@@ -25,7 +29,6 @@ export async function searchHandler(req: Request, res: Response) {
   const result = await providerService.search(parsed.data);
   res.status(200).json(result);
 }
-
 
 export async function getByIdHandler(req: Request, res: Response) {
   const { id } = validate(idParamSchema, req.params);

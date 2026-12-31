@@ -42,26 +42,18 @@
         "provider_services_provider_id_providers_id_fk": {
           "name": "provider_services_provider_id_providers_id_fk",
           "tableFrom": "provider_services",
-          "columnsFrom": [
-            "provider_id"
-          ],
+          "columnsFrom": ["provider_id"],
           "tableTo": "providers",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "cascade"
         },
         "provider_services_service_id_services_id_fk": {
           "name": "provider_services_service_id_services_id_fk",
           "tableFrom": "provider_services",
-          "columnsFrom": [
-            "service_id"
-          ],
+          "columnsFrom": ["service_id"],
           "tableTo": "services",
-          "columnsTo": [
-            "id"
-          ],
+          "columnsTo": ["id"],
           "onUpdate": "no action",
           "onDelete": "restrict"
         }
@@ -69,10 +61,7 @@
       "compositePrimaryKeys": {
         "provider_services_provider_id_service_id_pk": {
           "name": "provider_services_provider_id_service_id_pk",
-          "columns": [
-            "provider_id",
-            "service_id"
-          ]
+          "columns": ["provider_id", "service_id"]
         }
       },
       "uniqueConstraints": {},
@@ -238,9 +227,7 @@
       "uniqueConstraints": {
         "providers_gst_number_unique": {
           "name": "providers_gst_number_unique",
-          "columns": [
-            "gst_number"
-          ],
+          "columns": ["gst_number"],
           "nullsNotDistinct": false
         }
       },
@@ -295,16 +282,12 @@
       "uniqueConstraints": {
         "services_slug_unique": {
           "name": "services_slug_unique",
-          "columns": [
-            "slug"
-          ],
+          "columns": ["slug"],
           "nullsNotDistinct": false
         },
         "services_name_unique": {
           "name": "services_name_unique",
-          "columns": [
-            "name"
-          ],
+          "columns": ["name"],
           "nullsNotDistinct": false
         }
       },

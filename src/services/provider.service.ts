@@ -25,7 +25,12 @@ type SearchMeta =
 function buildResponse(rows: unknown[], total: number, query: SearchQuery, meta: SearchMeta) {
   return {
     data: rows,
-    pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) },
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
     meta,
   };
 }
@@ -38,7 +43,12 @@ export function createProviderService(repo: ProviderRepository) {
     const rows = await repo.findServiceIdsBySlugs(unique);
     if (rows.length !== unique.length) {
       const found = new Set(rows.map((r) => r.slug));
-      throw new AppError(400, 'UNKNOWN_SERVICE', 'Unknown service slug(s)', unique.filter((s) => !found.has(s)));
+      throw new AppError(
+        400,
+        'UNKNOWN_SERVICE',
+        'Unknown service slug(s)',
+        unique.filter((s) => !found.has(s)),
+      );
     }
     return rows.map((r) => r.id);
   }
@@ -47,7 +57,11 @@ export function createProviderService(repo: ProviderRepository) {
     async search(query: SearchQuery) {
       const offset = (query.page - 1) * query.limit;
       const exact = await repo.searchProviders({
-        city: query.city, state: query.state, services: query.services, limit: query.limit, offset,
+        city: query.city,
+        state: query.state,
+        services: query.services,
+        limit: query.limit,
+        offset,
       });
 
       if (exact.total > 0 || !query.city) {
@@ -60,10 +74,17 @@ export function createProviderService(repo: ProviderRepository) {
       }
 
       const nearby = await repo.searchNearby({
-        latitude: place.latitude, longitude: place.longitude, radiusKm: query.radiusKm,
-        services: query.services, limit: query.limit, offset,
+        latitude: place.latitude,
+        longitude: place.longitude,
+        radiusKm: query.radiusKm,
+        services: query.services,
+        limit: query.limit,
+        offset,
       });
-      return buildResponse(nearby.rows, nearby.total, query, { matchType: 'nearby', radiusKm: query.radiusKm });
+      return buildResponse(nearby.rows, nearby.total, query, {
+        matchType: 'nearby',
+        radiusKm: query.radiusKm,
+      });
     },
 
     async getById(id: number) {

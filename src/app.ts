@@ -9,16 +9,8 @@ export function createApp() {
   app.use(express.json());
   app.use('/health', healthRouter);
   app.use('/providers', providerRouter);
-  app.use(notFound);     // after all routes: nothing matched
+  app.use(notFound); // after all routes: nothing matched
   app.use(errorHandler); // always last
 
   return app;
 }
-
-
-
-
-
-
-
-

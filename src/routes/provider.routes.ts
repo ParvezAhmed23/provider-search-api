@@ -1,7 +1,13 @@
 // Routes only map URLs to controller functions. Nothing else.
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/require-admin.js';
-import { createHandler, deleteHandler, getByIdHandler, searchHandler, updateHandler } from '../controllers/provider.controller.js';
+import {
+  createHandler,
+  deleteHandler,
+  getByIdHandler,
+  searchHandler,
+  updateHandler,
+} from '../controllers/provider.controller.js';
 
 export const providerRouter = Router();
 

@@ -3,7 +3,9 @@ import { AppError } from '../errors/app-error.js';
 
 // Any URL that no route matched.
 export const notFound: RequestHandler = (req, res) => {
-  res.status(404).json({ error: { code: 'NOT_FOUND', message: `Route ${req.method} ${req.path} not found` } });
+  res
+    .status(404)
+    .json({ error: { code: 'NOT_FOUND', message: `Route ${req.method} ${req.path} not found` } });
 };
 
 // Must have 4 arguments: that's how Express knows it's an error handler.
@@ -11,13 +13,17 @@ export const notFound: RequestHandler = (req, res) => {
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   // Errors we threw on purpose (validation, auth, not found...)
   if (err instanceof AppError) {
-    res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } });
+    res
+      .status(err.status)
+      .json({ error: { code: err.code, message: err.message, details: err.details } });
     return;
   }
 
   // Broken JSON in a request body (thrown by express.json())
   if (err.type === 'entity.parse.failed') {
-    res.status(400).json({ error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' } });
+    res
+      .status(400)
+      .json({ error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' } });
     return;
   }
 
