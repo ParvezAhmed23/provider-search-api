@@ -17,17 +17,20 @@ describe('searchQuerySchema', () => {
   });
 
   it('rejects a city of only spaces', () => {
-  expect(() => searchQuerySchema.parse({ city: '   ' })).toThrow();
-});
+    expect(() => searchQuerySchema.parse({ city: '   ' })).toThrow();
+  });
 
-it('rejects a search with no city and no state', () => {
-  expect(() => searchQuerySchema.parse({})).toThrow();
-});
+  it('rejects a search with no city and no state', () => {
+    expect(() => searchQuerySchema.parse({})).toThrow();
+  });
 
-it('turns "pet-shifting, storage-facility" into an array with spaces trimmed', () => {
-  // city is needed: the schema rejects searches without a city or state
-  const result = searchQuerySchema.parse({ city: 'Pune', services: 'pet-shifting, storage-facility' });
+  it('turns "pet-shifting, storage-facility" into an array with spaces trimmed', () => {
+    // city is needed: the schema rejects searches without a city or state
+    const result = searchQuerySchema.parse({
+      city: 'Pune',
+      services: 'pet-shifting, storage-facility',
+    });
 
-  expect(result.services).toEqual(['pet-shifting', 'storage-facility']);
-});
+    expect(result.services).toEqual(['pet-shifting', 'storage-facility']);
+  });
 });

@@ -52,7 +52,9 @@ const EXTRA_CITIES = [
 async function main() {
   await db.transaction(async (tx) => {
     // Wipe everything and reset ids to 1, so every run starts the same
-    await tx.execute(sql`TRUNCATE provider_services, providers, services, cities RESTART IDENTITY CASCADE`);
+    await tx.execute(
+      sql`TRUNCATE provider_services, providers, services, cities RESTART IDENTITY CASCADE`,
+    );
 
     // cities = provider cities + the extra ones with no providers
     await tx.insert(cities).values(
@@ -77,7 +79,9 @@ async function main() {
           address: faker.location.streetAddress(),
           city: c.city,
           state: c.state,
-          gstNumber: faker.helpers.maybe(() => `27AAAAA${String(i).padStart(4, '0')}A1Z5`, { probability: 0.7 }),
+          gstNumber: faker.helpers.maybe(() => `27AAAAA${String(i).padStart(4, '0')}A1Z5`, {
+            probability: 0.7,
+          }),
           logoUrl: faker.helpers.maybe(() => faker.image.url(), { probability: 0.5 }),
           websiteUrl: faker.helpers.maybe(() => faker.internet.url(), { probability: 0.4 }),
           email: faker.internet.email().toLowerCase(),
@@ -92,7 +96,9 @@ async function main() {
       if (!provider) throw new Error('Insert failed');
 
       const picked = faker.helpers.arrayElements(serviceRows, { min: 2, max: 6 });
-      await tx.insert(providerServices).values(picked.map((s) => ({ providerId: provider.id, serviceId: s.id })));
+      await tx
+        .insert(providerServices)
+        .values(picked.map((s) => ({ providerId: provider.id, serviceId: s.id })));
     }
   });
 }

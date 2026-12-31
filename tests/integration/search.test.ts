@@ -16,7 +16,7 @@ describe('GET /providers/search', () => {
     expect(res.body.data.every((p: { city: string }) => p.city === 'Pune')).toBe(true);
   });
 
-    it('returns nearby providers, nearest first, when the city has none', async () => {
+  it('returns nearby providers, nearest first, when the city has none', async () => {
     const res = await request(app).get('/providers/search?city=noida');
 
     expect(res.status).toBe(200);

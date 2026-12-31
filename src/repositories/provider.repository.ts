@@ -46,10 +46,10 @@ export async function searchProviders(params: SearchParams) {
   if (params.city) {
     // sql`...` is a tagged template: ${params.city} is sent as a parameter,
     // NOT pasted into the string. This is what prevents SQL injection.
-    // lower() on both sides makes "PUNE", "pune" and "Pune" all match. 
+    // lower() on both sides makes "PUNE", "pune" and "Pune" all match.
     conditions.push(sql`lower(${providers.city}) = lower(${params.city})`);
-  } // here params.city is the city name entered by the user 
-  
+  } // here params.city is the city name entered by the user
+
   if (params.state) {
     conditions.push(sql`lower(${providers.state}) = lower(${params.state})`);
   }
@@ -120,11 +120,11 @@ export async function searchNearby(params: NearbyParams) {
   const distanceMetres = sql`ST_Distance(${providers.location}, ${centre})`;
 
   const where = and(
-  eq(providers.isActive, true),
-  sql`ST_DWithin(${providers.location}, ${centre}, ${params.radiusKm * 1000})`,
-  // and() skips undefined, so no filter is added when no services were asked for
-  params.services?.length ? hasAllServices(params.services) : undefined,
-);
+    eq(providers.isActive, true),
+    sql`ST_DWithin(${providers.location}, ${centre}, ${params.radiusKm * 1000})`,
+    // and() skips undefined, so no filter is added when no services were asked for
+    params.services?.length ? hasAllServices(params.services) : undefined,
+  );
 
   const rows = await db
     .select({
@@ -160,7 +160,10 @@ export async function findProviderById(id: number) {
 }
 
 export async function findServiceIdsBySlugs(slugs: string[]) {
-  return db.select({ id: services.id, slug: services.slug }).from(services).where(inArray(services.slug, slugs));
+  return db
+    .select({ id: services.id, slug: services.slug })
+    .from(services)
+    .where(inArray(services.slug, slugs));
 }
 
 // Transaction: the provider and its service links are saved together or not at all.
@@ -168,12 +171,18 @@ export async function createProvider(data: Omit<NewProvider, 'id'>, serviceIds: 
   return db.transaction(async (tx) => {
     const [row] = await tx.insert(providers).values(data).returning(publicColumns);
     if (!row) throw new Error('Insert failed');
-    await tx.insert(providerServices).values(serviceIds.map((serviceId) => ({ providerId: row.id, serviceId })));
+    await tx
+      .insert(providerServices)
+      .values(serviceIds.map((serviceId) => ({ providerId: row.id, serviceId })));
     return row;
   });
 }
 
-export async function updateProvider(id: number, data: Partial<NewProvider>, serviceIds?: number[]) {
+export async function updateProvider(
+  id: number,
+  data: Partial<NewProvider>,
+  serviceIds?: number[],
+) {
   return db.transaction(async (tx) => {
     const [row] = await tx
       .update(providers)
@@ -185,7 +194,9 @@ export async function updateProvider(id: number, data: Partial<NewProvider>, ser
     // Replace the whole list: simpler and safer than working out adds/removes.
     if (serviceIds) {
       await tx.delete(providerServices).where(eq(providerServices.providerId, id));
-      await tx.insert(providerServices).values(serviceIds.map((serviceId) => ({ providerId: id, serviceId })));
+      await tx
+        .insert(providerServices)
+        .values(serviceIds.map((serviceId) => ({ providerId: id, serviceId })));
     }
     return row;
   });

@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { searchQuerySchema } from '../../src/schemas/search.schema.js';
-import { createProviderService, type ProviderRepository } from '../../src/services/provider.service.js';
+import {
+  createProviderService,
+  type ProviderRepository,
+} from '../../src/services/provider.service.js';
 
 // Fake repository: by default every search finds nothing.
 // Each test overrides only what it cares about.
@@ -33,7 +36,7 @@ describe('search fallback', () => {
     expect(repo.searchNearby).not.toHaveBeenCalled();
   });
 
-    it('expands the search to nearby providers when the city has none', async () => {
+  it('expands the search to nearby providers when the city has none', async () => {
     // Only override what makes this case different: the city IS known
     const repo = fakeRepo({
       findCity: vi.fn().mockResolvedValue({ latitude: 28.5, longitude: 77.3 }),
@@ -70,5 +73,4 @@ describe('search fallback', () => {
     // No city means no centre point, so no fallback attempt at all
     expect(repo.findCity).not.toHaveBeenCalled();
   });
-  
 });
