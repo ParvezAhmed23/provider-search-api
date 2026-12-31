@@ -6,7 +6,7 @@ describe('searchQuerySchema', () => {
   it('fills in defaults for page, limit, radius and services', () => {
     const result = searchQuerySchema.parse({ city: 'Pune' });
 
-    expect(result).toMatchObject({ city: 'Pune', page: 1, limit: 20, radiusKm: 50, services: [] });
+    expect(result).toMatchObject({ city: 'Noida', page: 1, limit: 20, radiusKm: 50, services: [] });
   });
 
   it('rejects a limit above 50', () => {
