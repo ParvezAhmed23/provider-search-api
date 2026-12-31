@@ -74,3 +74,20 @@
 - **Options considered:** Single-stage vs multi-stage image; node:24 (Debian) vs node:24-alpine; seeding via host script vs a Compose service.
 - **Choice and why:** Multi-stage on node:24-alpine, running as non-root `node`. Migrations run in a one-off container using drizzle-orm's migrator (no dev tools in prod image). Compose starts db → migrate → seed → api using healthchecks and completion conditions. Measured: 147 MB → 67 MB compressed (~54% smaller).
 - **Trade-off accepted:** Alpine uses musl instead of glibc, which can break some native packages (none used here). Seed resets data on every `up`, fine for dev only.
+
+## 011 – CI with GitHub Actions + branch protection
+
+**Decision:** GitHub Actions runs format, lint, typecheck, tests (against a
+postgis/postgis:18-3.7 service container) and a Docker build on every PR and
+push to main. A ruleset on main requires a PR and both checks to pass.
+
+**Why:** Catch breakage before it reaches main. Real PostGIS because the core
+search logic is SQL; a mock would test nothing that matters.
+
+**Alternatives:** docker compose in CI (slower, more moving parts); mocked DB
+(misses SQL bugs).
+
+**Audit policy:** CI fails on high/critical vulns in production deps
+(`npm audit --omit=dev --audit-level=high`). Dev-only issues reviewed by hand.
+Accepted: esbuild advisory via drizzle-kit's @esbuild-kit (dev-only, affects
+esbuild's dev server which we don't use; fix needs drizzle-kit 1.0 beta).
