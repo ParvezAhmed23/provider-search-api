@@ -48,6 +48,10 @@ jobs:
 
       - run: npm ci # exact versions from package-lock.json
 
+      # Fail on high/critical vulns in packages that ship to production.
+      # Dev-only issues are reviewed by hand (see DECISIONS.md).
+      - run: npm audit --omit=dev --audit-level=high
+
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
